@@ -24,7 +24,7 @@ window.TitleArt = (() => {
     L = { back, mid, near, m, mx, my, mr, gy, land };
   };
   // what the air is full of depends on the time of year
-  const AIR = { newyear: ['#ffe45a', '#ff5a8a', '#8ae0ff'], love: ['#ff8aa8', '#ffc0d0', '#e84a6a'], pat: ['#8aff7a', '#ffe06a', '#4ac85a'], hallow: ['#ff9a3a', '#ffc85a', '#a86aff'], thanks: ['#e8902a', '#c84a1c', '#f0c04a'], xmas: ['#ffffff', '#e8f4ff', '#ffffff'] };
+  const AIR = { newyear: ['#ffe45a', '#ff5a8a', '#8ae0ff'], love: ['#ff8aa8', '#ffc0d0', '#e84a6a'], pat: ['#8aff7a', '#ffe06a', '#4ac85a'], hallow: ['#ff9a3a', '#ffc85a', '#a86aff'], easter: ['#ffd0e0', '#d8f0c8', '#fff0b0'], thanks: ['#e8902a', '#c84a1c', '#f0c04a'], xmas: ['#ffffff', '#e8f4ff', '#ffffff'] };
   queueMicrotask(() => { window.TitleArt.kit = { ridge, tree }; });
   return (X, W, H, dpr, t, fog, beast, season) => {
     const land = W > H * 1.05, k = [W, H, land].join(); if (k !== key) { key = k; build(W, H, Math.min(2, dpr), land); } const { m, mx, my, mr, gy } = L, sw = Math.sin(t * .13);
@@ -35,7 +35,7 @@ window.TitleArt = (() => {
     for (let i = 0; i < 5; i++) { const c = t * .21 + i * .37, n = Math.floor(c), u = c - n; if (u > .55 || h(n, i) < .35) continue; const x = (h(n, i + 5) < .5 ? h(n, i + 9) * .24 : 1 - h(n, i + 9) * .24) * W, y = gy - H * (.005 + h(n, i + 13) * .05), a = Math.min(1, u * 14, (.55 - u) * 14) * (Math.abs(u - .3) < .012 ? 0 : 1); X.globalAlpha = a; X.fillStyle = i % 2 ? '#ffb04a' : '#a8e8ff'; for (const s of [-3.4, 3.4]) { X.beginPath(); X.ellipse(x + s, y, 1.9, 1.2, s > 0 ? -.3 : .3, 0, TAU); X.fill(); } } X.globalAlpha = 1;
     beast(mx + sw * 14, gy, m * (land ? 1.02 : .99));
     X.globalAlpha = .13; for (let i = 0; i < 3; i++) X.drawImage(fog, ((i * 330 - t * 20) % (W + 640) + W + 640) % (W + 640) - 500, gy - 46 + i * 26, 600, 120); X.globalAlpha = 1;
-    const fall = ['xmas', 'love', 'thanks', 'newyear'].includes(season), C = AIR[season] || ['#ffb04a', '#ff7a2a', '#ffd890'];
+    const fall = ['xmas', 'love', 'thanks', 'newyear', 'easter'].includes(season), C = AIR[season] || ['#ffb04a', '#ff7a2a', '#ffd890'];
     for (let i = 0; i < (fall ? 58 : 38); i++) { const sp = .035 + h(i, 61) * .05, u = (t * sp + h(i, 62)) % 1, x = (h(i, 63) * 1.2 - .1) * W + Math.sin(t * (.5 + h(i, 64)) + i) * 22, y = fall ? u * H * 1.04 - 10 : gy + H * .14 - u * H * .62, a = Math.sin(u * Math.PI) * (fall ? .85 : .9), r = .8 + h(i, 65) * (fall ? 1.7 : 1.3); X.fillStyle = C[i % 3]; X.globalAlpha = a; X.beginPath(); if (season === 'xmas') X.arc(x, y, r, 0, TAU); else if (fall) X.ellipse(x, y, r * 2, r * Math.abs(Math.cos(t * 2 + i)) + .4, t * .8 + i, 0, TAU); else X.arc(x, y, r, 0, TAU); X.fill(); if (!fall) { X.globalAlpha = a * .2; X.beginPath(); X.arc(x, y, r * 3.4, 0, TAU); X.fill(); } }
     if (season === 'hallow') { X.fillStyle = '#08090f'; for (let i = 0; i < 9; i++) { const u = (t * (.03 + h(i, 71) * .03) + h(i, 72)) % 1, x = lerp(W * 1.1, -W * .1, u), y = my + (h(i, 73) - .6) * mr * 2 + Math.sin(t * 2 + i) * 8, f = Math.sin(t * 13 + i * 2) * 5, s = .6 + h(i, 74) * .8; X.globalAlpha = 1; X.beginPath(); X.moveTo(x, y + 2 * s); X.quadraticCurveTo(x - 6 * s, y - 5 * s - f, x - 14 * s, y - f * s); X.quadraticCurveTo(x - 7 * s, y + 1, x, y + 5 * s); X.quadraticCurveTo(x + 7 * s, y + 1, x + 14 * s, y - f * s); X.quadraticCurveTo(x + 6 * s, y - 5 * s - f, x, y + 2 * s); X.fill(); } }
     X.globalAlpha = 1;

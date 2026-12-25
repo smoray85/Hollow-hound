@@ -7,8 +7,8 @@ window.Snd = (() => {
     const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .18;
-    const master = G(.95, comp); const soft = ac.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 1.6; cv[i] = Math.tanh(x * 1.15) * .96; } soft.curve = cv; const pre = G(1 / 1.6, soft); comp.connect(pre); soft.connect(ac.destination); // a soft limiter, so stacked hits get dense instead of crackling
-    const mus = G(.8, master), duck = G(1, mus), fx = G(1, master);
+    const master = G(.95, comp), compM = ac.createDynamicsCompressor(); compM.threshold.value = -14; compM.ratio.value = 5; compM.attack.value = .012; compM.release.value = .3; const soft = ac.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 1.6; cv[i] = Math.tanh(x * 1.15) * .96; } soft.curve = cv; const pre = G(1 / 1.6, soft); comp.connect(pre); soft.connect(ac.destination); // a soft limiter, so stacked hits get dense instead of crackling
+    compM.connect(pre); const mus = G(.76, compM), duck = G(1, mus), fx = G(1, master);
     const len = 2.6 * ac.sampleRate | 0, ir = ac.createBuffer(2, len, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const e = (1 - i / len) ** 3; lp += (Math.random() * 2 - 1 - lp) * (.15 + .5 * e); d[i] = lp * e; } }
     const conv = ac.createConvolver(); conv.buffer = ir;
@@ -48,6 +48,16 @@ window.Snd = (() => {
         taiko(t, g = .8, p = 1) { osc('sine', 150 * p, t, .002, .42, g, room, { f2: 50 * p, ft: .16 }); osc('triangle', 240 * p, t, .001, .12, g * .5, room, { f2: 90 * p }); noise(t, .001, .07, g * .5, 'lowpass', 1500, 300, .7, room); },
         rim(t, g = .2) { noise(t, .001, .045, g, 'bandpass', 2100, 1500, 3, room); osc('triangle', 430, t, .001, .05, g * .6, room); },
         shake(t, g = .05) { noise(t, .012, .05, g, 'highpass', 5200, 0, .7, dry); },
+        box(n, t, g = .12) { osc('sine', hz(n), t, .002, 1.3, g, airy); osc('sine', hz(n) * 3.01, t, .001, .35, g * .28, airy); osc('sine', hz(n) * 5.6, t, .001, .1, g * .16, airy); },
+        pluck(n, t, g = .14) { const f = filt('lowpass', 3200, 1.4, room); f.frequency.setValueAtTime(3400, t); f.frequency.exponentialRampToValueAtTime(420, t + .45); osc('sawtooth', hz(n), t, .002, .55, g * .7, f); osc('triangle', hz(n), t, .002, .75, g * .7, room); },
+        organ(ns, t, d, g = .04) { for (const n of ns) for (const [r, a] of [[1, 1], [2, .6], [3, .3], [4, .3]]) osc('sine', hz(n) * r, t, .07, d, g * a, airy); },
+        mar(n, t, g = .2) { osc('sine', hz(n), t, .002, .42, g, room); osc('sine', hz(n) * 3.93, t, .001, .09, g * .4, room); },
+        neon(n, t, d, g = .06) { const f = filt('lowpass', 1800, 3, room); f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(700, t + d + .1); osc('square', hz(n), t, .008, d, g, f); osc('sawtooth', hz(n), t, .008, d, g * .7, f, { det: 9 }); },
+        whistle(n, t, d, g = .08) { osc('sine', hz(n), t, .06, d, g, airy, { vib: 22, vr: 5.6 }); noise(t, .03, d * .6, g * .1, 'bandpass', hz(n), 0, 9, airy); },
+        accord(ns, t, d, g = .05) { const f = filt('lowpass', 2100, .8, room); for (const n of ns) for (const c of [-9, 9]) osc('square', hz(n), t, .04, d, g * .7, f, { det: c }); },
+        glass(n, t, d, g = .08) { osc('sine', hz(n), t, .12, d + .5, g, airy, { vib: 7, vr: 3.4 }); osc('sine', hz(n) * 2.003, t, .2, d * .8, g * .3, airy); },
+        reed(n, t, d, g = .07) { const f = filt('bandpass', 1050, .9, room); osc('sawtooth', hz(n), t, .07, d, g * 1.5, f, { vib: 14, vr: 5 }); osc('square', hz(n), t, .07, d, g * .6, f); },
+        tick(t, g = .1, p = 1) { noise(t, .001, .025, g, 'bandpass', 2400 * p, 0, 7, dry); osc('sine', 1500 * p, t, .001, .02, g * .4, dry); },
         bell(n, t, g = .2) { for (const [r, a, d] of [[.5, .7, 5], [1, 1, 4], [1.19, .6, 2.8], [1.5, .4, 2.4], [2, .5, 2], [2.74, .3, 1.2], [4.1, .15, .6]]) osc('sine', hz(n) * r, t, .003, d, g * a * .5, airy); },
         sub(n, t, d, g = .16) { osc('sine', hz(n), t, .05, d, g, dry); osc('triangle', hz(n + 12), t, .05, d, g * .35, dry); }
       };
@@ -77,6 +87,7 @@ window.Snd = (() => {
     // music for the other worlds: a known way of playing, in another key, at another pace
     for (const w of window.WORLDS?.W || []) { const [b, sh, bpm] = w.tr, B = TR[b]; TR['w' + w.id] = { bpm, ch: B.ch.map(c => c.map(n => n + sh)), play: B.play }; }
     ['mireB', 'bellB', 'kingB'].forEach((b, i) => [-3, 2].forEach((sh, j) => { TR['x' + (i * 2 + j) + 'B'] = { ...TR[b], bpm: TR[b].bpm + 6 + j * 8, ch: TR[b].ch.map(c => c.map(n => n + sh)) }; }));
+    window.THEMES?.build(TR, war);
     function hashy(a, b) { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); }
     function war(i, b, s, t, q, c, hot) {
       const T = this, r = c[0], acc = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1][s];
@@ -85,11 +96,11 @@ window.Snd = (() => {
       if (s === 0 || s === 6 || s === 10) i.taiko(t, s ? .7 : 1, .9); if (s === 4 || s === 12) { i.taiko(t, .55, 1.5); i.rim(t, .24); } if (hot && s % 2) i.taiko(t, .26, 1.9); i.shake(t, s % 4 ? .03 : .055);
       if (s === 0) { i.brass(b % 4 === 3 ? [r - 12, r, r + 7] : [r - 12, r], t, q * (b % 2 ? 5 : 9), .09); i.sub(r - 12, t, q * 14, .15); if (b % 8 > 3 || hot) i.choir(c.map(n => n + 12), t, q * 16, .1); }
       if (T.bell && s === 0 && b % 2 === 0) i.bell(60, t, .2); if (T.king && b % 2 && s === 8) i.brass([r + 1, r + 12], t, q * 6, .07);
-      const shift = r > 0 ? T.ch[0][0] - 50 : 0; if (b % 16 > 7) for (const [n, l] of at(b % 8 * 16 + s, shift)) i.brass([n], t, l * q * 1.1, .085);
+      const shift = r > 0 ? T.ch[0][0] - 50 : 0; if (b % 16 > 7) for (const [n, l] of T.mel ? T.mel[b % 8 * 16 + s] ? [T.mel[b % 8 * 16 + s]] : [] : at(b % 8 * 16 + s, shift)) i.brass([n], t, l * q * 1.1, .085);
       if (b % 4 === 3 && s > 11) i.taiko(t, .4 + (s - 11) * .12, 1.6 - (s - 11) * .15);
     }
     // a combat layer of drums and strings that fades in over the exploring music
-    const fight = (i, b, s, t, q, c) => { const k = [0, 3, 6, 8, 11, 14]; if (k.includes(s)) i.taiko(t, s % 8 ? .5 : .85, .95); if (s % 4 === 2) i.rim(t, .16); if (s % 2 === 0) { i.stac(c[0] - (s % 8 === 6 ? 5 : 0), t, .12, q * .9); i.stac(c[0], t + q, .07, q * .9); } i.shake(t, .035); if (s === 0) i.brass([c[0] - 12], t, q * 6, .07); };
+    const fight = (i, b, s, t, q, c) => { if (s === 0 && c[0] > 55) c = c.map(n => n - 12); const k = [0, 3, 6, 8, 11, 14]; if (k.includes(s)) i.taiko(t, s % 8 ? .5 : .85, .95); if (s % 4 === 2) i.rim(t, .16); if (s % 2 === 0) { i.stac(c[0] - (s % 8 === 6 ? 5 : 0), t, .12, q * .9); i.stac(c[0], t + q, .07, q * .9); } i.shake(t, .035); if (s === 0) i.brass([c[0] - 12], t, q * 6, .07); };
 
     let cur = null, hot = 0; const olds = [];
     const play = (k, t0 = ac.currentTime + .06) => {
@@ -99,10 +110,10 @@ window.Snd = (() => {
       cur = { k, g, h, i: I(g), hi: I(h), n: 0, t: t0 };
     };
     const heat = v => { if (!cur || v === hot) return; hot = v; cur.h.gain.setTargetAtTime(Math.min(1, v) * .42, ac.currentTime, v ? .25 : 1.3); };
-    const pump = (until = ac.currentTime + .24) => { if (!cur) return; const T = TR[cur.k], q = 60 / T.bpm / 4; if (cur.t < ac.currentTime - .5) cur.t = ac.currentTime + .05; while (cur.t < until) { const b = cur.n / 16 | 0, s = cur.n % 16, c = T.ch[b % T.ch.length]; T.play(cur.i, b, s, cur.t, q, c, hot > 1); if (!/B$|raid/.test(cur.k) && (cur.h.gain.value > .02 || hot)) fight(cur.hi, b, s, cur.t, q, c); cur.n++; cur.t += q; } };
+    const pump = (until = ac.currentTime + .7) => { if (!cur) return; const T = TR[cur.k], q = 60 / T.bpm / 4, L = T.len || 16; if (cur.t < ac.currentTime + .01) { const k = Math.ceil((ac.currentTime + .03 - cur.t) / q); cur.n += k; cur.t += k * q; } while (cur.t < until) { const b = cur.n / L | 0, s = cur.n % L, c = T.ch[b % T.ch.length]; T.play(cur.i, b, s, cur.t, q, c, hot > 1); if (!/B$|raid/.test(cur.k) && (cur.h.gain.value > .02 || hot)) fight(cur.hi, b, s, cur.t, q, c); cur.n++; cur.t += q; } };
 
     /* ---- action sounds: each is a stack of a low thump, a crack and a tail ---- */
-    const F = G(1, fx), Fw = G(1, fx); Fw.connect(wetF); const sd = (a, d) => { const t = ac.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(a, t); duck.gain.linearRampToValueAtTime(1, t + d); };
+    const F = G(1, fx), Fw = G(1, fx); Fw.connect(wetF); let sdT = -9; const sd = (a, d) => { const t = ac.currentTime, big = a < .35; if (t - sdT < (big ? .6 : 2.2)) return; sdT = t; const g = duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(big ? .6 : .86, t, .05); g.setTargetAtTime(1, t + .16, Math.max(.2, d * .45)); };
     const thump = (t, g, f = 150, d = .28) => { osc('sine', f, t, .002, d, g, F, { f2: f * .28, ft: d * .7 }); osc('triangle', f * 1.7, t, .001, d * .4, g * .55, F, { f2: f * .5 }); };
     const crack = (t, g, f = 2400) => { noise(t, .001, .05, g, 'highpass', f, 0, .8, F); noise(t, .001, .11, g * .9, 'bandpass', f * .5, f * .2, 1.1, F); };
     const crunch = (t, g, n = 5, gap = .028) => { for (let i = 0; i < n; i++) noise(t + i * gap * rnd(.7, 1.3), .001, rnd(.015, .04), g * rnd(.6, 1), 'bandpass', rnd(700, 3200), 0, 2.4, F); };
@@ -144,14 +155,14 @@ window.Snd = (() => {
     return { ac, play, heat, pump, X, mus, fx, TR };
   }
 
-  let E = null, timer = 0, want = 'title', wantHeat = 0; const v = { music: .8, sound: 1 }, lastT = {};
+  let E = null, timer = 0, want = 'title', wantHeat = 0, heatT = 0; const recent = [], BIG = new Set(['hurt', 'roar', 'level', 'bossdie', 'howl', 'name', 'chest', 'note', 'bell', 'ui', 'talk', 'drink']), GAP = { talk: .055, hit: .07, crit: .11, die: .09, boom: .11, crash: .12, warn: .09, shoot: .06, arrow: .06, step: .05, claw: .05, coin: .05 }; const v = { music: .8, sound: 1 }, lastT = {};
   try { Object.assign(v, JSON.parse(localStorage.getItem('hollowhound-vol')) || {}); } catch { }
   const apply = () => { if (!E) return; E.mus.gain.value = v.music * 1.15; E.fx.gain.value = v.sound * .85; };
   return {
-    start() { try { if (!E) { E = engine(new (window.AudioContext || window.webkitAudioContext)()); apply(); E.play(want); timer = setInterval(() => { if (E.ac.state === 'running') E.pump(); }, 60); } if (E.ac.state !== 'running') E.ac.resume(); } catch { E = null; } },
+    start() { try { if (!E) { E = engine(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' })); apply(); E.play(want); timer = setInterval(() => { if (E.ac.state === 'running') E.pump(); }, 90); } if (E.ac.state !== 'running') E.ac.resume(); } catch { E = null; } },
     sleep() { E?.ac.suspend(); }, wake() { E?.ac.resume(); },
-    music(k) { want = k; E?.play(k); }, heat(h) { if (h !== wantHeat) { wantHeat = h; E?.heat(h); } },
-    sfx(k, d) { if (!E || E.ac.state !== 'running' || !v.sound || !E.X[k]) return; const t = E.ac.currentTime; if (t - (lastT[k] ?? -1) < (k === 'talk' ? .055 : .035)) return; lastT[k] = t; E.X[k](t + .002, d); },
+    music(k) { want = k; E?.play(k); }, heat(h) { const n = Date.now(); if (h >= wantHeat) heatT = n; else if (n - heatT < 4500) return; if (h !== wantHeat) { wantHeat = h; E?.heat(h); } },
+    sfx(k, d) { if (!E || E.ac.state !== 'running' || !v.sound || !E.X[k]) return; const t = E.ac.currentTime; if (t - (lastT[k] ?? -1) < (GAP[k] || .035)) return; while (recent.length && t - recent[0] > .16) recent.shift(); if (recent.length > 4 && !BIG.has(k)) return; recent.push(t); lastT[k] = t; E.X[k](t + .002, d); },
     hush() { if (E && E.ac.state === 'running') E.ac.suspend(); }, wake() { if (E && E.ac.state === 'suspended') E.ac.resume(); },
     vol(k, x) { if (x === undefined) return v[k]; v[k] = x; apply(); try { localStorage.setItem('hollowhound-vol', JSON.stringify(v)); } catch { } },
     engine
