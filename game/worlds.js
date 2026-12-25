@@ -1,4 +1,4 @@
-// Thirteen worlds behind the Pale King's throne. All data, plus the seeded builder that lays out every zone.
+// Forty-three worlds behind the Pale King's throne: thirteen here, thirty more in worlds2.js. All data, plus the seeded builder that lays out every zone.
 // Each world has nine zones on a 3 by 3 grid: camp, six wild places with one seal each, a dungeon and a lair.
 window.WORLDS = (() => {
   const W = [
@@ -81,9 +81,10 @@ window.WORLDS = (() => {
       p: '', e: [['hound', 'What You Were', '#1c1a26', '#ff8a3a', 1.1, 0, 'blink burn', 'fang'], ['guard', 'Crownless Guard', '#6a5a68', '#ff9a6a', 1.2, 'crown', 'armour rise', 'iron'], ['witch', 'Grief', '#4a3a4a', '#ffc0a0', 1.1, 'hood', 'summon', 'bone'], ['brute', 'Debt', '#5a4a4a', '#ff8a5a', 1.2, 'cage', 'split regen', 'iron'], ['bat', 'Regret', '#3a3040', '#ffb08a', 1.1, 'horns', 'drain blink', 'fang'], ['puppet', 'The Crowd', '#5a4a5a', '#ffd0b0', 1.05, 0, 'thief', 'bone'], ['shard', 'Broken Crown', '#c89a50', '#fff0c0', 1.15, 'crown', 'split burn', 'iron']],
       gear: [['lastc', 'charm', 'The Thirteenth Crown', 'coin', '#ffb060', { dmg: .15, pow: .25, cdr: .1 }], ['lasth', 'hide', 'The First Fur', 'ash', '#3a3440', { hp: 140, red: .1 }]] }
   ];
+  W.push(...(window.FARW || []));
   // Night falls on every world: bright palettes keep their color but never glare
   const dim = (h, m) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), l = c[0] * .3 + c[1] * .59 + c[2] * .11, f = l > m ? m / l : 1; return '#' + c.map(v => Math.round(v * f * 255).toString(16).padStart(2, '0')).join('') };
-  for (const w of W) { w.col = w.col.map((c, i) => dim(c, [.2, .4, .52, .68][i] * (w.id === 'snow' ? 1.35 : w.id === 'paper' ? 1.15 : 1))); w.look.fog = dim(w.look.fog, .42); w.look.top = dim(w.look.top, .16); w.look.grass = [dim(w.look.grass[0], .3), dim(w.look.grass[1], .5)]; w.look.amb = Math.min(w.look.amb, .74) }
+  for (const w of W) { const lu = { dawn: 1.55, salt: 1.2, china: 1.15, sky: 1.2, ink: 1.15 }[w.id] || 1; w.col = w.col.map((c, i) => dim(c, [.2, .4, .52, .68][i] * (w.id === 'snow' ? 1.35 : w.id === 'paper' ? 1.15 : lu))); w.look.fog = dim(w.look.fog, .42 * lu); w.look.top = dim(w.look.top, .16 * lu * lu); w.look.grass = [dim(w.look.grass[0], .3), dim(w.look.grass[1], .5)]; w.look.amb = Math.min(w.look.amb, w.id === 'dawn' ? .96 : .74) }
   /* ---- seals: what each wild place asks of you ---- */
   const TASK = {
     warden: ['A warden walks here', 'Defeat the Warden', 'It carries the seal around its neck.'],
@@ -101,6 +102,18 @@ window.WORLDS = (() => {
   const LAND = { W: [40.4, 18.5], E: [3.6, 18.5], N: [22.5, 32], S: [22.5, 4.2] };
   const seg = (p, l) => { const ax = l[0] + .5, ay = l[1] + .5, bx = l[2] + .5 - ax, by = l[3] + .5 - ay, t = Math.max(0, Math.min(1, ((p[0] - ax) * bx + (p[1] - ay) * by) / (bx * bx + by * by || 1))); return Math.hypot(p[0] - ax - bx * t, p[1] - ay - by * t); };
   const SOLID = { grave: 1, menhir: 1, log: 1, well: 1, stall: 1, cart: 1, boat: 1, bell: 1, statue: 1, throne: 1, crate: 1, post: 1, cross: 1, banner: 1, apple: 1 };
+  // the far worlds are laid out in their own ways: rings, streets, honeycombs, islands, one long line
+  const shape = (p, N, r, R, z) => {
+    const put = (x, y, q, gap = 6.4) => { const a = [Math.max(5.6, Math.min(GW - 5.6, x)), Math.max(5.8, Math.min(GH - 5.8, y)), q]; if (!N.some(b => d2(a, b) < gap)) N.push(a); };
+    if (p === 'ring') { const n = 8, o = r(0, 1); for (let i = 0; i < n; i++) { const a = (i + o) / n * 6.283; put(22 + Math.cos(a) * r(13, 15.4), 18 + Math.sin(a) * r(9.6, 11.6), r(3, 3.8), 6); } put(22, 18, 5.4); }
+    else if (p === 'line') { const f = z % 2 ? 1 : -1; for (let i = 0; i < 11; i++) { const u = i / 10; put(6 + u * 32, 18 + f * Math.sin(u * 9.4) * 11, r(3, 3.8), 5.6); } }
+    else if (p === 'grid') { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if (R() > .16) put(7.4 + i * 9.8, 7.6 + j * 10.4, i % 2 === j % 2 ? 4.3 : 3.2, 6); }
+    else if (p === 'comb') { for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) if (R() > .24) put(6.6 + i * 8.4 + (j % 2) * 4.2, 6.4 + j * 7.7, r(3.3, 3.8), 6); }
+    else if (p === 'isles') { for (let t = 0; t < 90 && N.length < 17; t++) put(r(6, 38), r(6, 30), r(2.6, 3.8), 7); }
+    else if (p === 'web') { put(22, 18, 5); const n = 5 + z % 2, o = r(0, 1); for (let i = 0; i < n; i++) { const a = (i + o) / n * 6.283; put(22 + Math.cos(a) * 8.6, 18 + Math.sin(a) * 7.6, 3, 6); put(22 + Math.cos(a + .2) * 16.4, 18 + Math.sin(a + .2) * 12.6, r(3.4, 4.2), 6); } }
+    else { put(16 + r(-2, 2), 18, 7.2); put(30 + r(-2, 2), 18 + r(-3, 3), 6.2); for (const [x, y] of [[8, 7.6], [22, 7], [37, 8], [8, 29], [22, 29.6], [37, 29]]) if (R() > .14) put(x, y, r(3.2, 4)); }
+    while (N.length < 8) put(r(6, 38), r(6, 30), 3.4, 5.4);
+  };
   const make = (w, wi, z) => {
     const R = rng(wi * 1009 + z * 97 + 7), r = (a, b) => a + R() * (b - a), k = `w${wi}z${z}`, link = LINK[z], A = { n: w.z[z], world: wi, z, w: GW, h: GH, lo: w.col[0], g: w.col[1], g2: w.col[2], d: w.col[3], amb: [8, 8, 20, .5], fog: .1, tree: w.tree, c: [], l: [], pool: [], en: [], chest: [], exits: [], gates: [], haz: [], deco: [], obj: [], lit: w.lit, air: w.air };
     const lane = (a, b, q) => A.l.push([a[0] - .5, a[1] - .5, b[0] - .5, b[1] - .5, q]), N = [];
@@ -112,7 +125,7 @@ window.WORLDS = (() => {
     if (z === 7) { // dungeon: rooms that lock until they are cleared
       const P = [[22.5, 31], [8.5, 31], [8.5, 18.5], [22.5, 18.5], [36, 18.5], [36, 5.5], [22.5, 5.5]]; P.forEach((p, i) => { A.c.push([...p, i ? 4.1 : 3.4]); if (i) lane(P[i - 1], p, 1.8); }); A.rooms = P.slice(1, 6).map((p, i) => ({ x: p[0], y: p[1], id: `${k}r${i}`, n: 3 + (i >> 1) })); [[5, 24, 7, 1], [15, 15, 1, 7], [29, 15, 1, 7], [32, 11, 7, 1], [29, 2, 1, 7]].forEach(([x, y, a, b], i) => A.gates.push({ x, y, w: a, h: b, k: 'bone', id: `${k}r${i}` })); A.chest.push([`g_${k}a`, 38.2, 20.6], [`k_${k}b`, 6.4, 33]); P.forEach((p, i) => i && put(w.deco, 3, p[0], p[1], 3.9)); A.haz.push([24.6, 20.2, 1, w.haz[0]], [22.6, 33, .9, 'moon']); return A; }
     // wild: a handful of clearings, joined by the shortest paths plus a few loops
-    const ins = Object.keys(link).map(s => SIDE[s]); ins.forEach(p => { N.push([...p, 3]); }); for (const cx of [7, 17.3, 27.6, 37.5]) for (const cy of [7.4, 18.4, 29]) { const p = [cx + r(-2, 2), cy + r(-1.7, 1.7), r(3.3, 4.7)]; if (N.some(q => d2(p, q) < 7.6) || R() < .1) continue; N.push(p); }
+    const ins = Object.keys(link).map(s => SIDE[s]); ins.forEach(p => { N.push([...p, 3]); }); if (w.plan) shape(w.plan, N, r, R, z); else for (const cx of [7, 17.3, 27.6, 37.5]) for (const cy of [7.4, 18.4, 29]) { const p = [cx + r(-2, 2), cy + r(-1.7, 1.7), r(3.3, 4.7)]; if (N.some(q => d2(p, q) < 7.6) || R() < .1) continue; N.push(p); }
     const n = N.length, inT = new Set([0]), E = [], has = (a, b) => E.some(e => e[0] === a && e[1] === b || e[0] === b && e[1] === a); while (inT.size < n) { let b = null, m = 1e9; for (const i of inT) for (let j = 0; j < n; j++) if (!inT.has(j)) { const d = d2(N[i], N[j]); if (d < m) { m = d; b = [i, j]; } } E.push(b); inT.add(b[1]); } for (let t = 0; t < 40 && E.length < n + 2; t++) { const a = R() * n | 0, b = R() * n | 0; if (a !== b && !has(a, b) && d2(N[a], N[b]) < 15) E.push([a, b]); }
     const hops = N.map(() => 1e9); hops[0] = 0; for (let t = 0; t < n; t++) for (const [a, b] of E) { const d = d2(N[a], N[b]); hops[b] = Math.min(hops[b], hops[a] + d); hops[a] = Math.min(hops[a], hops[b] + d); } const order = N.map((_, i) => i).filter(i => i >= ins.length).sort((a, b) => hops[b] - hops[a]), goal = order[0]; N[goal][2] = Math.max(N[goal][2], 4.9);
     for (const p of N) A.c.push(p.map(v => +v.toFixed(2))); for (const [a, b] of E) lane(N[a], N[b], r(1.5, 1.9));
@@ -122,7 +135,7 @@ window.WORLDS = (() => {
     const free = t => !A.obj.some(o => d2([o.x, o.y], t) < 3) && !A.pool.some(o => d2(o, t) < 3) && !A.chest.some(c => d2([c[1], c[2]], t) < 2.4); w.haz.slice().sort(() => R() - .5).slice(0, 3).forEach((h, i) => { for (let t = 0; t < 14; t++) { const p = N[order[R() * order.length | 0]], a = r(0, 6.28), q = [p[0] + Math.cos(a) * 1.9, p[1] + Math.sin(a) * 1.9]; if (!free(q) || p === G || A.haz.some(o => d2(o, q) < 5)) continue; A.haz.push([+q[0].toFixed(2), +q[1].toFixed(2), +r(.95, 1.25).toFixed(2), h]); break; } });
     order.forEach((j, q) => { const p = N[j]; for (let t = 0, m = q === 0 ? (task === 'stones' || task === 'ritual' ? 0 : 2) : q % 3 ? 3 : 2; t < m; t++) A.en.push([0, p[0] + r(-1.8, 1.8), p[1] + r(-1.8, 1.8)]); put(w.deco, 3, p[0], p[1], p[2]); }); return A;
   };
-  const LETTER = i => String.fromCharCode(65 + i);
-  return { W, TASK, CELL, GW, GH, LETTER, key: (w, z) => `w${w}z${z}`, build(AR) { W.forEach((w, i) => { for (let z = 0; z < 9; z++) AR[`w${i}z${z}`] = make(w, i, z); }); },
+  const LETTER = i => String.fromCharCode(i < 26 ? 65 + i : 0x400 + i), INDEX = c => { const n = c.charCodeAt(0); return n >= 0x400 ? n - 0x400 : n - 65; };
+  return { W, TASK, CELL, GW, GH, LETTER, INDEX, key: (w, z) => `w${w}z${z}`, build(AR) { W.forEach((w, i) => { for (let z = 0; z < 9; z++) AR[`w${i}z${z}`] = make(w, i, z); }); },
     beasts(B) { W.forEach((w, i) => w.e.forEach((e, j) => { B[`${w.id}${j}`] = [e[0], e[1], LETTER(i), e[2], e[3], e[4], 1, 1, 1, e[5], e[6], ['winter', 'hooks', 'venom', 'cinder', 'moon', 'briar', 'eye', 'plate', 'thorn', 'frost', 'ash', 'bog', 'moth', 'purse', 'burst', 'candle', 'heart', 'leechfang', 'tooth', 'coin'][(i * 7 + j * 3) % 20], e[7], `From ${w.n}.`]; })); } };
 })();
