@@ -1,0 +1,47 @@
+// What the road tells you between places: [when it is true, picture, title, words]
+window.TIPS = [
+  // moves
+  [() => 1, 'claw', 'Claw', 'Every third blow is the big one. It reaches farther and hits much harder.'],
+  [() => 1, 'claw', 'Claw', 'Hold the button down and you keep swinging.'],
+  [s => s.hero === 'dragon', 'claw', 'Dragon fire', 'Hold Claw and you breathe fire. It drinks shadow, so let go to catch your breath.'],
+  [s => s.hero === 'bear', 'claw', 'The Slam', 'Your third blow shakes the ground and hits everything around you.'],
+  [s => s.hero === 'tiger', 'dash', 'Ambush', 'Strike before a beast sees you and it takes more than double damage.'],
+  [() => 1, 'dash', 'Dash', 'Dash when the ground glows red. That is where the next blow will land.'],
+  [() => 1, 'eat', 'Devour', 'Stand over a beaten enemy and press the big button. Every meal heals you.'],
+  [s => s.f.mireDead, 'grasp', 'Grasp', 'Holds enemies where they stand, and tears down walls of thorns.'],
+  [s => s.f.bellDead, 'howl', 'Howl', 'Throws everything back, and shatters walls of bone.'],
+  [s => s.gear.far, 'far', 'Ranged weapons', 'Your shot finds the nearest enemy. Hold the bow button to keep shooting while you back away.'],
+  [s => s.lv >= 4, 'raise', 'Raise Dead', 'Stand by a fallen beast and tap the green hand. It costs 40 shadow, and it gets up on your side.'],
+  [s => s.f.kingDead, 'howl', 'Stolen powers', 'You can carry two at a time. Swap them any time under Skills, Powers.'],
+  [() => 1, 'eat', 'Potions', 'A health potion works in the middle of a fight. You carry only a few, so do not wait for the last second.'],
+  [s => Object.keys(s.brew).length, 'eat', 'Special potions', 'Tap the small flask to see what you carry. Each one changes a fight for a little while.'],
+  [() => 1, 'dash', 'Your buttons', 'You can move every button. Look under More, Settings, Move the buttons.'],
+  [() => 1, 'howl', 'Point of view', 'Tap the eye to see through your own eyes, and again to fly back up.'],
+  // what the numbers mean
+  [() => 1, 'claw', 'Damage', 'Raised by your level and your claws. Your other moves are measured against it too.'],
+  [() => 1, 'eat', 'Health', 'Raised by your level and your hide. Every secret door you open adds a little more.'],
+  [() => 1, 'claw', 'Critical hits', 'The big orange numbers. They do almost double damage, and some gear makes them more likely.'],
+  [() => 1, 'grasp', 'Shadow', 'The blue bar. Your strongest moves spend it. It fills by itself, and every claw that lands adds more.'],
+  [() => 1, 'howl', 'Levels', 'Every level adds health and damage. Every second one also strengthens Grasp, Howl and your powers.'],
+  [() => 1, 'dash', 'Skills', 'Skills grow by being used. The move you like best becomes the one you are best at.'],
+  [() => 1, 'claw', 'Gear ranks', 'Finding the same piece again raises its rank, up to five. Oda can do it for you with parts from beasts.'],
+  [() => 1, 'claw', 'Matching gear', 'Some pieces belong together. Wear two from the same set and they help each other. Wear four and they help more.'],
+  // named enemies
+  [s => s.lv >= 6, 'claw', 'Plated', 'Its armor soaks up the first few blows. Big hits crack it faster.'],
+  [s => s.lv >= 6, 'dash', 'Volatile', 'It blows up a moment after it falls. Step back, or let it fall among its friends.'],
+  [s => s.lv >= 6, 'eat', 'Restless', 'It gets up again. Stay close and be ready for it.'],
+  [s => s.lv >= 6, 'claw', 'Undying', 'Its wounds close while you wait. Do not let it rest.'],
+  [s => s.lv >= 6, 'grasp', 'Starving', 'Its blows drain your shadow. Spend it before it does.'],
+  // the world
+  [() => 1, 'howl', 'Lost?', 'Follow the trail of lights, or open the map. The line under your name says what to do next.'],
+  [s => s.f.kingDead, 'howl', 'Seals', 'Each world has six seals. Break them all and the way to its boss opens.'],
+  [s => s.f.kingDead, 'claw', 'Crowns', 'Every crown opens more worlds. Collect enough and your body changes too.'],
+  [s => s.f.met, 'dash', 'Secret doors', 'Some places hide a door. Look for a wall that does not quite match.'],
+  [s => s.f.met, 'claw', 'The Midnight Carnival', 'Tired of dying? Find Mister Nines. Nothing can hurt you at his games.'],
+  [s => s.deaths > 0, 'eat', 'Dying', 'Death takes some of your silver and potions. Spend your silver before a boss, not after.'],
+  [s => s.deaths > 2, 'claw', 'Grudges', 'Each time a boss beats you, you learn it. It hits you a little softer and has less health next time.'],
+  // nightmares
+  [s => Object.keys(s.f).some(k => /^w\d+boss$/.test(k)), 'howl', 'Nightmares', 'A world you freed can be dreamed again, worse. Its seals close, its beasts grow stronger, and the prizes are far better.'],
+  [s => Object.keys(s.f).some(k => /^w\d+boss$/.test(k)), 'howl', 'Nightmares', 'You never lose your crown or its gift in a nightmare. Win, and all of that world\'s own gear goes up a rank.'],
+  [s => Object.keys(s.f).some(k => /^w\d+boss$/.test(k)), 'howl', 'Nightmares', 'Enter one from the Door of Crowns, under a world you have freed. You can walk out any time and finish it later.'],
+];
