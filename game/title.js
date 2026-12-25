@@ -25,6 +25,7 @@ window.TitleArt = (() => {
   };
   // what the air is full of depends on the time of year
   const AIR = { newyear: ['#ffe45a', '#ff5a8a', '#8ae0ff'], love: ['#ff8aa8', '#ffc0d0', '#e84a6a'], pat: ['#8aff7a', '#ffe06a', '#4ac85a'], hallow: ['#ff9a3a', '#ffc85a', '#a86aff'], thanks: ['#e8902a', '#c84a1c', '#f0c04a'], xmas: ['#ffffff', '#e8f4ff', '#ffffff'] };
+  queueMicrotask(() => { window.TitleArt.kit = { ridge, tree }; });
   return (X, W, H, dpr, t, fog, beast, season) => {
     const land = W > H * 1.05, k = [W, H, land].join(); if (k !== key) { key = k; build(W, H, Math.min(2, dpr), land); } const { m, mx, my, mr, gy } = L, sw = Math.sin(t * .13);
     X.drawImage(L.back, -20 + sw * 3, 0, W + 40, H); X.globalAlpha = .3; for (let i = 0; i < 4; i++) X.drawImage(fog, ((i * 270 + t * (7 + i * 3)) % (W + 640)) - 420, my - mr * .7 + i * mr * .42, 520, 96); X.globalAlpha = 1;

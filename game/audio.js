@@ -136,6 +136,7 @@ window.Snd = (() => {
       name(t) { X.howl(t);[50, 57, 62, 66, 69].forEach(n => osc('sawtooth', hz(n), t + .5, .4, 2.4, .05, filt('lowpass', 1400, .8, Fw))); },
       talk(t, w) { const f = { wren: 330, pim: 430, maud: 230, corvin: 150, oda: 195, tam: 175, you: 88, mire: 120, bell: 74, king: 105, sys: 620 }[w] || 220, r = rnd(.92, 1.1), low = f < 130; if (w === 'sys') return osc('sine', f * r, t, .002, .03, .035, F); osc(low ? 'sawtooth' : 'triangle', f * r, t, .008, .055, low ? .1 : .085, low ? filt('lowpass', 900, 1, F) : F, { f2: f * r * .88 }); },
       ui(t) { osc('triangle', 520, t, .002, .06, .12, F, { f2: 360 }); },
+      note(t, [n, d]) { osc('triangle', hz(n), t, .004, d, .24, Fw); osc('sine', hz(n + 12), t, .003, d * .6, .09, Fw); osc('sine', hz(n), t, .004, d * .8, .12, F); },
       gust(t) { noise(t, 2, 3, .07, 'bandpass', rnd(250, 420), rnd(300, 700), 1.2, Fw); },
       fire(t) { noise(t, .001, rnd(.01, .03), rnd(.04, .14), 'bandpass', rnd(900, 3400), 0, 2, F); }
     };
