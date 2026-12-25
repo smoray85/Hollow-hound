@@ -126,6 +126,8 @@ window.Snd = (() => {
       arrow(t) { osc('triangle', 240, t, .001, .12, .3, F, { f2: 120 }); noise(t, .004, .12, .25, 'bandpass', 3200, 1200, 1.6, F); },
       warn(t, k) { ({ husk: () => growl(t, .4, .3, 130, 175), crawl: () => { for (let i = 0; i < 7; i++) noise(t + i * .045, .001, .02, .3, 'bandpass', 3000 + i * 180, 0, 5, F); osc('sawtooth', 700, t, .05, .3, .05, F, { f2: 1200 }); }, wisp: () => osc('sine', 420, t, .3, .35, .16, Fw, { f2: 900, vib: 40 }), guard: () => { osc('square', 1240, t, .002, .5, .05, Fw); osc('square', 1870, t, .002, .3, .035, Fw); noise(t, .02, .14, .25, 'bandpass', 3800, 2400, 4, F); } }[k] || X.ui)(t); },
       roar(t, k) { const f = { mire: 95, bell: 70, king: 125 }[k] || 100; growl(t, 1.5, .75, f, f * 1.5); growl(t + .15, 1.5, .5, f * 1.5, f * .8); noise(t, .2, 1.4, .5, 'bandpass', 900, 260, .7, Fw); thump(t, 1.2, 80, .9); if (k === 'bell') X.bell(t); sd(.3, 1.6); },
+      ignite(t) { noise(t, .03, .5, .8, 'bandpass', 500, 1900, .8, Fw); thump(t, .35, 95, .5); },
+      flame(t) { noise(t, .05, .34, .42, 'bandpass', rnd(700, 1000), rnd(420, 560), .6, Fw); noise(t + .02, .02, .2, .16, 'highpass', 2600, 0, .5, F); },
       bossdie(t) { X.roar(t, 'king'); X.crash(t + .3); X.boom(t + .75); },
       level(t) { [62, 65, 69, 74, 77].forEach((n, i) => { osc('triangle', hz(n), t + i * .075, .005, 1.1, .2, Fw); osc('sine', hz(n + 12), t + i * .075, .005, .8, .1, Fw); }); thump(t, .6, 95, .5); },
       coin(t) { [88, 93].forEach((n, i) => osc('triangle', hz(n), t + i * .06, .003, .28, .16, Fw)); },
