@@ -114,8 +114,8 @@ window.WORLDS = (() => {
     else { put(16 + r(-2, 2), 18, 7.2); put(30 + r(-2, 2), 18 + r(-3, 3), 6.2); for (const [x, y] of [[8, 7.6], [22, 7], [37, 8], [8, 29], [22, 29.6], [37, 29]]) if (R() > .14) put(x, y, r(3.2, 4)); }
     while (N.length < 8) put(r(6, 38), r(6, 30), 3.4, 5.4);
   };
-  const make = (w, wi, z) => {
-    const R = rng(wi * 1009 + z * 97 + 7), r = (a, b) => a + R() * (b - a), k = `w${wi}z${z}`, link = LINK[z], A = { n: w.z[z], world: wi, z, w: GW, h: GH, lo: w.col[0], g: w.col[1], g2: w.col[2], d: w.col[3], amb: [8, 8, 20, .5], fog: .1, tree: w.tree, c: [], l: [], pool: [], en: [], chest: [], exits: [], gates: [], haz: [], deco: [], obj: [], lit: w.lit, air: w.air };
+  const make = (w, wi, z, sd, lk) => {
+    const R = rng(sd ?? wi * 1009 + z * 97 + 7), r = (a, b) => a + R() * (b - a), k = `w${wi}z${z}`, link = lk || LINK[z], A = { n: w.z[z], world: wi, z, w: GW, h: GH, lo: w.col[0], g: w.col[1], g2: w.col[2], d: w.col[3], amb: [8, 8, 20, .5], fog: .1, tree: w.tree, c: [], l: [], pool: [], en: [], chest: [], exits: [], gates: [], haz: [], deco: [], obj: [], lit: w.lit, air: w.air };
     const lane = (a, b, q) => A.l.push([a[0] - .5, a[1] - .5, b[0] - .5, b[1] - .5, q]), N = [];
     for (const s in link) { const e = { W: [0, 18], E: [GW - 1, 18], N: [22, 0], S: [22, GH - 1] }[s], c = SIDE[s]; A.exits.push({ x: e[0], y: e[1], to: `w${wi}z${link[s]}`, tx: LAND[s][0], ty: LAND[s][1], ...(z === 0 && s === 'N' ? { seal: wi } : {}) }); lane([e[0] + .5, e[1] + .5], c, 1.9); }
     const put = (list, n, x, y, q) => { for (let i = 0; i < n; i++) { const a = r(0, 6.283), t = [x + Math.cos(a) * q * r(.72, .95), y + Math.sin(a) * q * r(.72, .95)], id = list[R() * list.length | 0]; if (A.l.some(l => seg(t, l) < (SOLID[id] ? 2.7 : 1.8)) || A.deco.some(d => d2([d[1], d[2]], t) < 2.4) || A.chest.some(c => d2([c[1], c[2]], t) < 2) || A.haz.some(h => d2(h, t) < h[2] + 1.6) || A.pool.some(h => d2(h, t) < h[2] + 1.6) || A.obj.some(o => d2([o.x, o.y], t) < 2.4)) continue; A.deco.push([id, +t[0].toFixed(2), +t[1].toFixed(2), +r(0, 6.28).toFixed(2), +r(.85, 1.15).toFixed(2), R() * 3 | 0]); } };
@@ -136,6 +136,8 @@ window.WORLDS = (() => {
     order.forEach((j, q) => { const p = N[j]; for (let t = 0, m = q === 0 ? (task === 'stones' || task === 'ritual' ? 0 : 2) : q % 3 ? 3 : 2; t < m; t++) A.en.push([0, p[0] + r(-1.8, 1.8), p[1] + r(-1.8, 1.8)]); put(w.deco, 3, p[0], p[1], p[2]); }); return A;
   };
   const LETTER = i => String.fromCharCode(i < 26 ? 65 + i : 0x400 + i), INDEX = c => { const n = c.charCodeAt(0); return n >= 0x400 ? n - 0x400 : n - 65; };
-  return { W, TASK, CELL, GW, GH, LETTER, INDEX, key: (w, z) => `w${w}z${z}`, build(AR) { W.forEach((w, i) => { for (let z = 0; z < 9; z++) AR[`w${i}z${z}`] = make(w, i, z); }); },
+  // one board of The Endless Road: a new place every time, from any world, with no way out but the far end
+  const road = (i, sd) => { const q = rng(sd)(), plan = ['ring', 'line', 'grid', 'comb', 'isles', 'web', ''][q * 7 | 0], A = make({ ...W[i], plan }, i, 1 + (sd % 6), sd, {}); A.obj = []; A.chest = []; A.exits = []; A.gates = []; delete A.task; delete A.sealId; delete A.world; delete A.z; A.nt = i; A.road = 1; A.from0 = [A.c[0][0], A.c[0][1]]; A.goal ||= [A.c.at(-1)[0], A.c.at(-1)[1]]; A.n = W[i].n; return A; };
+  return { W, road, TASK, CELL, GW, GH, LETTER, INDEX, key: (w, z) => `w${w}z${z}`, build(AR) { W.forEach((w, i) => { for (let z = 0; z < 9; z++) AR[`w${i}z${z}`] = make(w, i, z); }); },
     beasts(B) { W.forEach((w, i) => w.e.forEach((e, j) => { B[`${w.id}${j}`] = [e[0], e[1], LETTER(i), e[2], e[3], e[4], 1, 1, 1, e[5], e[6], ['winter', 'hooks', 'venom', 'cinder', 'moon', 'briar', 'eye', 'plate', 'thorn', 'frost', 'ash', 'bog', 'moth', 'purse', 'burst', 'candle', 'heart', 'leechfang', 'tooth', 'coin'][(i * 7 + j * 3) % 20], e[7], `From ${w.n}.`]; })); } };
 })();
