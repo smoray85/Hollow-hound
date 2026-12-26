@@ -1,5 +1,5 @@
 {
- "v": 40,
+ "v": 41,
  "shell": 1,
  "files": {
   "a500.woff2": "53addbca37745d63946bfb8fefc33570c075a91d5463c4194139b6a2efad3930",
@@ -17,7 +17,7 @@
   "games3.js": "6b8408a32263162b2bad8a58fd935508e6b7537944a0066a9fe408d5c03e9f07",
   "gear2.js": "afcc132f34e813ebaf7e740f397066d62fba752e797036f546e900f19ebafe91",
   "heroes.js": "3a296acd25f02935560e22d503806076cda59a4480a043af5fe6212e9f469dac",
-  "index.html": "8a150d3c7c61c07552757f9cef8f3cf3d7ca6d2dc66f0c8eecd65007dfda8c55",
+  "index.html": "0c7ef5abaffd8ce4c2ee9c76938d0c0c80042ba05d3d1d6fea3c776699f880ea",
   "link.js": "6396ff5ac4588a5045dfe65cb3035743f6a59a0ac63bd4a2083a698549ebb03d",
   "map.js": "6de876c1cc0955fc10b04cdfa4d5f3d7d15e274fb6884a4458d998a9ce6c42d1",
   "memory.js": "f2611061dda535eac834aa8bec566939e14eda2c117ba5466b5a54006cd1c6bb",
@@ -36,6 +36,7 @@
   "tips.js": "c64757b2dae36907dce1b2c48acbd13478bac1470472e11ea471a79cbd3e8907",
   "title.js": "c48a2853ed405d95558c4714befa71cdc85514b62f568524b78b70c8fda72dec",
   "view3d.js": "5928714af0cec4ab22fda9b4093d4a3147cbbf5f863ff0b167ceefbfb3dee315",
+  "wilds.js": "35b73d0ebcd42307378f5e8e2d53e42dfea6b1a5d8e540b1d6712e489aab0594",
   "worlds.js": "c5069614a1d74f4bf3e76e091d87e93b32fdbcbe198dc060c593b18cd4a512cc",
   "worlds2.js": "4bb3f43213206167df5121cbfd6abb5a0b0751212b8529c19dbfccb7517e2d52"
  }
