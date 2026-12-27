@@ -16,5 +16,5 @@ window.TEAM = (() => {
   const T = { pounce: ['Pounce', 'leaps on an enemy, hits it four times as hard and pins it', 12], guard: ['Guard', 'takes the next hit for you', 18], fetch: ['Fetch', 'brings you potions and gear, and digs up silver', 10], rally: ['Rally', 'roars, and you strike in a frenzy for a while', 18], mend: ['Mend', 'heals you when you are badly hurt', 20], daze: ['Daze', 'stuns every enemy around it', 14] };
   const OF = { soot: 'fetch', croak: 'mend', clap: 'guard', wick: 'daze' }, OR = ['pounce', 'daze', 'mend', 'rally', 'guard', 'fetch'];
   const trick = (k, i) => OF[k] || OR[i % OR.length];
-  return { EL, EN, C, M, key, flag, T, trick, GROW: ['Little', 'Grown', 'Fierce', 'Legendary'], AT: [1, 3, 6, 9], SAY: ['Help!', 'Over here!', 'Nice!', 'Wait for me', 'Let\'s go', 'Thank you'] };
+  return { EL, EN, C, M, key, flag, T, trick, GROW: ['Little', 'Grown', 'Fierce', 'Mighty', 'Ancient', 'Legendary'], AT: [1, 3, 6, 9, 20, 35], SAY: ['Help!', 'Over here!', 'Nice!', 'Wait for me', 'Let\'s go', 'Thank you'] };
 })();
