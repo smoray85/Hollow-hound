@@ -3,14 +3,14 @@
 window.Snd = (() => {
   const hz = m => 440 * 2 ** ((m - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a);
 
-  function engine(ac) {
+  let IR = null; function engine(ac, bare) {
     const G = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .18;
     const master = G(.95, comp), compM = ac.createDynamicsCompressor(); compM.threshold.value = -14; compM.ratio.value = 5; compM.attack.value = .012; compM.release.value = .3; const soft = ac.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 1.6; cv[i] = Math.tanh(x * 1.15) * .96; } soft.curve = cv; const pre = G(1 / 1.6, soft); comp.connect(pre); soft.connect(ac.destination); // a soft limiter, so stacked hits get dense instead of crackling
     compM.connect(pre); const mus = G(.76, compM), duck = G(1, mus), fx = G(1, master);
-    const len = 2.6 * ac.sampleRate | 0, ir = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const e = (1 - i / len) ** 3; lp += (Math.random() * 2 - 1 - lp) * (.15 + .5 * e); d[i] = lp * e; } }
+    const len = 2.6 * ac.sampleRate | 0, had = IR?.sampleRate === ac.sampleRate, ir = had ? IR : ac.createBuffer(2, len, ac.sampleRate); IR = ir;
+    for (let c = 0; c < 2 && !had; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const e = (1 - i / len) ** 3; lp += (Math.random() * 2 - 1 - lp) * (.15 + .5 * e); d[i] = lp * e; } }
     const conv = ac.createConvolver(); conv.buffer = ir;
     const wetM = G(1, null), wetF = G(1, null), revM = G(.55, null), revF = G(.6, null);
     const conv2 = ac.createConvolver(); conv2.buffer = ir;
@@ -85,9 +85,9 @@ window.Snd = (() => {
       crown: { bpm: 52, ch: [m(49), m(45, 'M'), m(42), m(44, 'M')], play(i, b, s, t, q, c) { if (!s) { i.choir(c.concat(c[0] + 12).map(n => n + 12), t, q * 16, .13); i.brass([c[0] - 12, c[2] - 12], t, q * 14, .06); i.bell(61, t, .15); i.taiko(t, .7, .6); } } }
     };
     // music for the other worlds: a known way of playing, in another key, at another pace
-    for (const w of window.WORLDS?.W || []) { const [b, sh, bpm] = w.tr, B = TR[b]; TR['w' + w.id] = { bpm, ch: B.ch.map(c => c.map(n => n + sh)), play: B.play }; }
+    if (!bare) for (const w of window.WORLDS?.W || []) { const [b, sh, bpm] = w.tr, B = TR[b]; TR['w' + w.id] = { bpm, ch: B.ch.map(c => c.map(n => n + sh)), play: B.play }; }
     ['mireB', 'bellB', 'kingB'].forEach((b, i) => [-3, 2].forEach((sh, j) => { TR['x' + (i * 2 + j) + 'B'] = { ...TR[b], bpm: TR[b].bpm + 6 + j * 8, ch: TR[b].ch.map(c => c.map(n => n + sh)) }; }));
-    window.THEMES?.build(TR, war);
+    if (!bare) window.THEMES?.build(TR, war);
     function hashy(a, b) { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); }
     function war(i, b, s, t, q, c, hot) {
       const T = this, r = c[0], acc = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1][s];
@@ -152,18 +152,26 @@ window.Snd = (() => {
       fire(t) { noise(t, .001, rnd(.01, .03), rnd(.04, .14), 'bandpass', rnd(900, 3400), 0, 2, F); }
     };
     for (const [n, k] of Object.entries({ claw: 2, claw3: 1.6, dash: 1.8, shoot: 2.4, arrow: 2.4, step: 1.7, talk: 2.2, ui: 2.4, chest: 1.8, gust: 3, hit: 1.25, warn: 1.8, die: 1.2, eat: 1.4 })) { const f = X[n]; X[n] = (t, d) => { const o = loud; loud = o * k; f(t, d); loud = o; }; }
-    return { ac, play, heat, pump, X, mus, fx, TR };
+    return { ac, play, heat, pump, X, mus, fx, TR, master, sd };
   }
 
-  let E = null, timer = 0, want = 'title', wantHeat = 0, heatT = 0; const recent = [], BIG = new Set(['hurt', 'roar', 'level', 'bossdie', 'howl', 'name', 'chest', 'note', 'bell', 'ui', 'talk', 'drink']), GAP = { talk: .055, hit: .07, crit: .11, die: .09, boom: .11, crash: .12, warn: .09, shoot: .06, arrow: .06, step: .05, claw: .05, coin: .05 }; const v = { music: .8, sound: 1 }, lastT = {};
+  let E = null, timer = 0, want = 'title', wantHeat = 0, heatT = 0; const recent = [], BIG = new Set(['hurt', 'roar', 'level', 'bossdie', 'howl', 'name', 'chest', 'note', 'bell', 'ui', 'talk', 'drink']), GAP = { talk: .055, hit: .07, crit: .11, die: .09, boom: .11, crash: .12, warn: .09, shoot: .06, arrow: .06, step: .05, claw: .05, coin: .05 }; const v = { music: .8, sound: 1 }, lastT = {}; let hush = 0;
   try { Object.assign(v, JSON.parse(localStorage.getItem('hollowhound-vol')) || {}); } catch { }
-  const apply = () => { if (!E) return; E.mus.gain.value = v.music * 1.15; E.fx.gain.value = v.sound * .85; };
+  /* ---- a sound is built from dozens of small parts, far too much work to repeat in a big fight.
+     So each one is made a few times in the background, kept as a recording, and replayed ---- */
+  const KEEP = { claw: 3, claw3: 2, hit: 4, crit: 3, die: 3, hurt: 2, dash: 2, step: 4, eat: 2, grasp: 1, boom: 2, crash: 1, shoot: 2, arrow: 2, warn: 1, ignite: 1, flame: 2, coin: 1, drink: 1, chest: 1, howl: 1, roar: 1, bell: 1, ui: 1, bossdie: 1, level: 1 }, DUCK = { crit: [.55, .35], hurt: [.45, .5], howl: [.25, 1.3], grasp: [.5, .7], boom: [.6, .4], crash: [.6, .4], roar: [.3, 1.6], bossdie: [.3, 1.6] };
+  const rec = {}, line = []; let busy = 0, on9 = 0;
+  const bake = () => { if (busy || !line.length || !E) return; const [key, k, d] = line.shift(), sr = E.ac.sampleRate, OA = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OA) return; busy = 1;
+    const done = () => { busy = 0; }; try { const o = new OA(2, sr * (/^(howl|roar|bell|bossdie|level|crash|grasp|boom|die|chest)$/.test(k) ? 4.5 : 2) | 0, sr), q = engine(o, 1); q.X[k](.004, d); const f = b => { let n = 0; const c = [b.getChannelData(0), b.getChannelData(1)]; for (let i = b.length - 1; i > 0; i -= 64) if (Math.abs(c[0][i]) > .0012 || Math.abs(c[1][i]) > .0012) { n = Math.min(b.length, i + 900); break; } if (n && E) { const s = E.ac.createBuffer(2, n, sr); for (let i = 0; i < 2; i++) { const a = c[i].subarray(0, n); for (let j = Math.max(0, n - 800); j < n; j++) a[j] *= (n - j) / 800; s.copyToChannel(a, i); } (rec[key] ??= []).push(s); } done(); }; o.oncomplete = e => f(e.renderedBuffer); const pr = o.startRendering(); pr?.catch?.(done); } catch { done(); } };
+  const replay = (key, k, t) => { const l = rec[key]; if (on9 > 16 && !BIG.has(k)) return; const s = E.ac.createBufferSource(); s.buffer = l[Math.random() * l.length | 0]; s.playbackRate.value = BIG.has(k) ? 1 : rnd(.94, 1.07); s.connect(E.fx9); on9++; s.onended = () => { on9--; s.disconnect(); }; s.start(t); if (DUCK[k]) E.sd(...DUCK[k]); };
+  const apply = () => { if (!E) return; E.mus.gain.value = v.music * 1.15; E.fx.gain.value = v.sound * .85; E.fx9.gain.value = v.sound * .88; };
   return {
-    start() { try { if (!E) { E = engine(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' })); apply(); E.play(want); timer = setInterval(() => { if (E.ac.state === 'running') E.pump(); }, 90); } if (E.ac.state !== 'running') E.ac.resume(); } catch { E = null; } },
-    sleep() { E?.ac.suspend(); }, wake() { E?.ac.resume(); },
+    start() { try { if (!E) { E = engine(new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' })); E.fx9 = E.ac.createGain(); { const l = E.ac.createDynamicsCompressor(); l.threshold.value = -7; l.knee.value = 6; l.ratio.value = 9; l.attack.value = .002; l.release.value = .12; E.fx9.connect(l); l.connect(E.ac.destination); } for (const k in KEEP) for (let i = 0; i < KEEP[k]; i++) if (!/^(roar|warn)$/.test(k)) line.push([k, k]); line.sort((a, b) => (/^(hit|die|claw|crit|hurt|step)/.test(b[0]) ? 1 : 0) - (/^(hit|die|claw|crit|hurt|step)/.test(a[0]) ? 1 : 0)); apply(); E.play(want); timer = setInterval(() => { if (E.ac.state === 'running') { E.pump(); bake(); } else if (!hush && !document.hidden) E.ac.resume().catch(() => { }); }, 90); } if (E.ac.state !== 'running') E.ac.resume(); } catch { E = null; } },
+    sleep() { hush = 1; E?.ac.suspend(); },
     music(k) { want = k; E?.play(k); }, heat(h) { const n = Date.now(); if (h >= wantHeat) heatT = n; else if (n - heatT < 4500) return; if (h !== wantHeat) { wantHeat = h; E?.heat(h); } },
-    sfx(k, d) { if (!E || E.ac.state !== 'running' || !v.sound || !E.X[k]) return; const t = E.ac.currentTime; if (t - (lastT[k] ?? -1) < (GAP[k] || .035)) return; while (recent.length && t - recent[0] > .16) recent.shift(); if (recent.length > 4 && !BIG.has(k)) return; recent.push(t); lastT[k] = t; E.X[k](t + .002, d); },
-    hush() { if (E && E.ac.state === 'running') E.ac.suspend(); }, wake() { if (E && E.ac.state === 'suspended') E.ac.resume(); },
+    sfx(k, d) { if (!E || E.ac.state !== 'running' || !v.sound || !E.X[k]) return; const t = E.ac.currentTime; if (t - (lastT[k] ?? -1) < (GAP[k] || .035)) return; while (recent.length && t - recent[0] > .16) recent.shift(); if (recent.length > 4 && !BIG.has(k)) return; recent.push(t); lastT[k] = t; const key = d === undefined || k === 'hit' ? k : typeof d === 'string' ? k + ':' + d : ''; if (KEEP[k] && key) { if (rec[key]?.length) return replay(key, k, t + .002); if (!line.some(q => q[0] === key)) for (let i = 0; i < KEEP[k]; i++) line.push([key, k, d]); } E.X[k](t + .002, d); },
+    recs: () => [Object.keys(rec).length, line.length, on9],
+    hush() { hush = 1; if (E && E.ac.state === 'running') E.ac.suspend(); }, wake() { hush = 0; if (E && E.ac.state === 'suspended') E.ac.resume(); },
     vol(k, x) { if (x === undefined) return v[k]; v[k] = x; apply(); try { localStorage.setItem('hollowhound-vol', JSON.stringify(v)); } catch { } },
     engine
   };
