@@ -7,7 +7,8 @@ window.GFX = (() => {
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && [0, 1, 2].includes(v.lv)) { G.lv = v.lv; G.auto = v.auto ? 1 : 0; G.picked = v.picked ? 1 : 0; } else G.lv = guess(); } catch { G.lv = 0; }
   if (location.search.includes('crash')) G.lv = 0;
   G.save = () => { try { localStorage.setItem(KEY, JSON.stringify({ lv: G.lv, auto: G.auto, picked: G.picked })); } catch {} };
-  if (location.search.includes('crash')) G.save();
+  // one crash turns the setting down once. Without this, every later start would have turned it down again
+  if (location.search.includes('crash')) { G.save(); try { history.replaceState(null, '', location.pathname); } catch {} }
 
   /* ---- every kind of place: ground, wetness, what lies about, and how shiny its scenery is ----
      ground and scenery surfaces: soil stone snow sand wood plate flesh bark smooth */
