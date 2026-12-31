@@ -14,18 +14,37 @@ window.Mod = (() => {
 
   /* ---- painted shading: soft steps of light, brushy grain and a cold rim ---- */
   const paint = (o = {}) => new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { ...env, flash: { value: 0 }, metal: { value: o.metal || 0 }, warm: { value: 0 }, tint: { value: new THREE.Vector4(1, 1, 1, 0) }, fade: { value: 0 }, burn: { value: 0 }, bcol: { value: new V3(1, .5, .14) } },
+    side: THREE.DoubleSide, defines: { Q: 0 }, extensions: { derivatives: true }, uniforms: { ...env, flash: { value: 0 }, metal: { value: o.metal || 0 }, warm: { value: 0 }, tint: { value: new THREE.Vector4(1, 1, 1, 0) }, fade: { value: 0 }, burn: { value: 0 }, bcol: { value: new V3(1, .5, .14) } },
     vertexShader: 'attribute vec3 color;varying vec3 vN,vC,vO,vW;varying float vI;\n#ifdef USE_INSTANCING\nattribute float cov;uniform float topm;uniform vec2 wind;uniform vec3 plP;\n#endif\nvoid main(){vC=color;vO=position;vI=0.;vec3 position=position;\n#ifdef USE_INSTANCING\nvI=1.;position.y*=1.-cov*topm*.74;position.xz*=1.-cov*topm*.25;mat4 mm=modelMatrix*instanceMatrix;vO+=instanceMatrix[3].xyz*.37;\n#else\nmat4 mm=modelMatrix;\n#endif\nvN=mat3(viewMatrix)*(mat3(mm)*normal);vec4 w=mm*vec4(position,1.);\n#ifdef USE_INSTANCING\n{vec3 o=(modelMatrix*instanceMatrix[3]).xyz;float hh=max(0.,w.y-o.y),k=min(7.,hh*hh*.00055+hh*.012)*wind.y,a=wind.x+(o.x+o.z)*.011;w.x+=(sin(a*1.15)+.45*sin(a*2.9+o.x)+.55)*k;w.z+=sin(a*.9+1.7)*k*.6;if(hh<26.){vec2 d=w.xz-plP.xz;float q=length(d);float b=(1.-smoothstep(10.,40.,q))*min(1.,hh*.12);w.xz+=d/max(1.,q)*b*9.;w.y-=b*hh*.45;}}\n#endif\nvW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform vec3 key,sky,rim;uniform float flash,metal,warm,world,amb,fade,topm,burn;uniform vec3 bcol;uniform vec4 tint;uniform vec3 fogC,camP,plP;varying float vI;uniform vec2 fogR;uniform vec4 lp[8];uniform vec3 lc[8];varying vec3 vN,vC,vO,vW;
+#if Q>0
+uniform sampler2D srf2;uniform vec3 gls;uniform vec3 sunC;float ggx(vec3 n,vec3 v,vec3 l,float r){vec3 hh=normalize(v+l);float a=r*r,nh=max(0.,dot(n,hh)),d=nh*nh*(a*a-1.)+1.;float f=.05+.95*pow(1.-max(0.,dot(v,hh)),5.);return min(3.,a*a/(d*d*3.14+1e-4)*f)*max(0.,dot(n,l));}
+#endif
 float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
 float B4(){vec2 p=gl_FragCoord.xy;return b2(p*.5)*.25+b2(p)+.03;}
 float h(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5);}
 float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){float bq=1.;if(burn>.001){bq=ns(vO*.17)*.62+ns(vO*.6)*.38-burn*1.12+.06;if(bq<0.)discard;}if(fade>.01&&B4()<fade)discard;if(world>.5&&topm<.5){float q=distance(vW,camP);float lm=vI>.5?46.:17.;if(q<lm&&(.35+B4()*.65)*lm>q)discard;}vec3 vc=mix(vC,tint.rgb*(dot(vC,vec3(.3,.59,.11))*1.75+.06),tint.a);if(vI>.5&&world>.5){vec3 b=plP+vec3(0.,34.,0.)-camP;float L=dot(b,b);if(L>4000.){float t=dot(vW-camP,b)/L;if(t>0.&&t<.985){float q=distance(vW-camP,b*t);if(q<26.+70.*B4())discard;}}}vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float g=.5;if(world<.5||topm>.5||distance(vW,camP)<460.)g=ns(vO*.55)*.6+ns(vO*1.7)*.4;float d=dot(n,normalize(vec3(-.5,.72,.55)))+(g-.5)*.3;
+void main(){float bq=1.;if(burn>.001){bq=ns(vO*.17)*.62+ns(vO*.6)*.38-burn*1.12+.06;if(bq<0.)discard;}if(fade>.01&&B4()<fade)discard;if(world>.5&&topm<.5){float q=distance(vW,camP);float lm=vI>.5?46.:17.;if(q<lm&&(.35+B4()*.65)*lm>q)discard;}vec3 vc=mix(vC,tint.rgb*(dot(vC,vec3(.3,.59,.11))*1.75+.06),tint.a);if(vI>.5&&world>.5){vec3 b=plP+vec3(0.,34.,0.)-camP;float L=dot(b,b);if(L>4000.){float t=dot(vW-camP,b)/L;if(t>0.&&t<.985){float q=distance(vW-camP,b*t);if(q<26.+70.*B4())discard;}}}vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
+#if Q>0
+float cav=1.,rgh=.8;{vec3 fn=abs(cross(dFdx(vO),dFdy(vO)));vec2 tu=(fn.y>max(fn.x,fn.z)?vO.xz:fn.x>fn.z?vO.zy:vO.xy)*.0135;vec4 tt=texture2D(srf2,tu);vec3 px=mat3(viewMatrix)*dFdx(vW),py=mat3(viewMatrix)*dFdy(vW);vec2 ux=dFdx(tu),uy=dFdy(tu);vec3 p2=cross(py,n),p1=cross(n,px),T=p2*ux.x+p1*uy.x,B=p2*ux.y+p1*uy.y;float iv=inversesqrt(max(1e-12,max(dot(T,T),dot(B,B))));float fq=1.-smoothstep(240.,640.,distance(vW,camP)*(1.-topm*.5));vec2 tn=(tt.rg-.5)*2.;n=normalize(n-(T*tn.x+B*tn.y)*iv*.62*fq);cav=mix(1.,.66+.68*tt.a,fq);rgh=mix(.85,clamp(tt.b,.12,1.)*gls.x,fq);}
+#endif
+float g=.5;if(world<.5||topm>.5||distance(vW,camP)<460.)g=ns(vO*.55)*.6+ns(vO*1.7)*.4;float d=dot(n,normalize(vec3(-.5,.72,.55)))+(g-.5)*.3;
 float s=smoothstep(-.28,.12,d)*.5+smoothstep(.3,.62,d)*.38+smoothstep(.72,.95,d)*.2;
 vec3 c=vc*(sky*(.75+.35*n.y)+key*s*1.04)*(.86+.28*g);
 float e=pow(1.-clamp(n.z,0.,1.),2.4);c+=rim*e*smoothstep(-.15,.7,dot(n,normalize(vec3(.55,.75,-.25))))*.62;c+=rim*e*.09;
-c+=metal*key*pow(max(0.,dot(n,normalize(vec3(-.35,.6,.72)))),18.)*.45;c+=vec3(1.,.45,.12)*warm*(.25+e);if(world>.5){vec3 q=vec3(amb*1.12);for(int i=0;i<8;i++){float a=1.-smoothstep(0.,1.,distance(vW,lp[i].xyz)/max(1.,lp[i].w));q+=lc[i]*a*a;}c*=min(q,vec3(1.45,1.35,1.3));}c=mix(c,vec3(1.,.93,.86),flash);if(burn>.001){c*=smoothstep(-.02,.3,bq)*.8+.2;c+=bcol*(smoothstep(.15,.0,bq)*1.2+smoothstep(.04,.0,bq)*.9);}if(world>.5)c=mix(c,fogC,smoothstep(fogR.x,fogR.y,distance(vW,camP)));gl_FragColor=vec4(c,1.);}`
+c+=metal*key*pow(max(0.,dot(n,normalize(vec3(-.35,.6,.72)))),18.)*.45;c+=vec3(1.,.45,.12)*warm*(.25+e);if(world>.5){vec3 q=vec3(amb*1.12);
+#if Q>0
+vec3 VV=normalize(-(viewMatrix*vec4(vW,1.)).xyz),sp=sunC*ggx(n,VV,normalize(mat3(viewMatrix)*vec3(.42,.8,-.5)),rgh);
+#endif
+for(int i=0;i<8;i++){float a=1.-smoothstep(0.,1.,distance(vW,lp[i].xyz)/max(1.,lp[i].w));q+=lc[i]*a*a;
+#if Q>0
+if(i<4)sp+=lc[i]*a*a*ggx(n,VV,normalize(mat3(viewMatrix)*(lp[i].xyz-vW)),rgh)*1.6;
+#endif
+}c*=min(q,vec3(1.45,1.35,1.3));
+#if Q>0
+c=c*cav+sp*gls.y;float em=max(vC.r,max(vC.g,vC.b)),es=(em-min(vC.r,min(vC.g,vC.b)))/max(.01,em);c=mix(c,vC*.94,max(smoothstep(1.01,1.2,em),gls.z*smoothstep(.5,.72,es)*smoothstep(.5,.75,em)));
+#endif
+}c=mix(c,vec3(1.,.93,.86),flash);if(burn>.001){c*=smoothstep(-.02,.3,bq)*.8+.2;c+=bcol*(smoothstep(.15,.0,bq)*1.2+smoothstep(.04,.0,bq)*.9);}if(world>.5)c=mix(c,fogC,smoothstep(fogR.x,fogR.y,distance(vW,camP)));gl_FragColor=vec4(c,1.);}`
   });
   const glowMat = c => new THREE.MeshBasicMaterial({ color: c });
 
@@ -219,7 +238,8 @@ c+=metal*key*pow(max(0.,dot(n,normalize(vec3(-.35,.6,.72)))),18.)*.45;c+=vec3(1.
     draw(c, o, x = 0, y = 0) { const q = inst.get(o); if (!q || q.cw === undefined) return; c.drawImage(R.domElement, q.cx, q.cy, q.cw, q.ch, x - q.cw / s / 2, y - q.ch / s * .8, q.cw / s, q.ch / s); },
     glows(o) { const q = inst.get(o); if (!q || !q.glow) return []; return q.glow.map(([n, a, b, z, c, r]) => { c = q.eye || c; tmp.set(a, b, z).applyMatrix4(n.matrixWorld).sub(q.root.position); const f = tmp.clone().normalize(); const p = project(tmp); tmp.set(a, b, z).sub(new V3(0, b, 0)); return [p[0], p[1], c, r]; }); },
     /* the same models standing in the 3D world, for the wolf's-eye view */
-    kit: { THREE, R, scene, env, paint, bake, J, Dyn, rgb, mix, ball, cone, box, cyl, full(w, h, c, sh) { if (w !== cw || h !== ch) { cw = w; ch = h; R.setSize(w, h, false); } for (const q of list) { q.root.visible = true; } R.setViewport(0, 0, w, h); R.render(scene, c); if (sh) { sh.on(); R.autoClear = false; scene.overrideMaterial = sh.mat; R.render(scene, c); scene.overrideMaterial = null; R.autoClear = true; sh.off(); } for (const q of list) q.root.visible = false; } },
+    kit: { THREE, R, scene, env, paint, bake, J, Dyn, rgb, mix, ball, cone, box, cyl, mirror(rt, c) { for (const q of list) q.root.visible = true; R.setRenderTarget(rt); R.render(scene, c); R.setRenderTarget(null); for (const q of list) q.root.visible = false; },
+    full(w, h, c, sh, post) { if (w !== cw || h !== ch) { cw = w; ch = h; R.setSize(w, h, false); } if (post) post.begin(w, h); for (const q of list) { q.root.visible = true; } R.setViewport(0, 0, w, h); R.render(scene, c); if (sh) { sh.on(); R.autoClear = false; scene.overrideMaterial = sh.mat; R.render(scene, c); scene.overrideMaterial = null; R.autoClear = true; sh.off(); } if (post) post.finish(); for (const q of list) q.root.visible = false; } },
     stand(o, x, y) { const q = inst.get(o); if (!q) return []; q.root.position.set(x, 0, y); q.root.updateMatrixWorld(true); return (q.glow || []).map(([n, a, b, z, c, r]) => { c = q.eye || c; tmp.set(a, b, z).applyMatrix4(n.matrixWorld); return [tmp.x, tmp.y, tmp.z, c, r]; }); },
     drop, age() { for (const [o, q] of inst) if (q.seen !== undefined && tick - q.seen > 240) drop(o); },
     // one close-up, for portraits and the title: look = [centre x, centre y, half height] in model units
