@@ -26,6 +26,8 @@ window.TitleArt = (() => {
   // what the air is full of depends on the time of year
   const AIR = { newyear: ['#ffe45a', '#ff5a8a', '#8ae0ff'], love: ['#ff8aa8', '#ffc0d0', '#e84a6a'], pat: ['#8aff7a', '#ffe06a', '#4ac85a'], hallow: ['#ff9a3a', '#ffc85a', '#a86aff'], easter: ['#ffd0e0', '#d8f0c8', '#fff0b0'], thanks: ['#e8902a', '#c84a1c', '#f0c04a'], xmas: ['#ffffff', '#e8f4ff', '#ffffff'] };
   queueMicrotask(() => { window.TitleArt.kit = { ridge, tree }; });
+  const air = (X, W, H, t, season, k = 1) => { const C = AIR[season]; if (!C) return; for (let i = 0; i < 58; i++) { const sp = .035 + h(i, 61) * .05, u = (t * sp + h(i, 62)) % 1, x = (h(i, 63) * 1.2 - .1) * W + Math.sin(t * (.5 + h(i, 64)) + i) * 22, y = u * H * 1.04 - 10, r = .8 + h(i, 65) * 1.7; X.fillStyle = C[i % 3]; X.globalAlpha = Math.sin(u * Math.PI) * .85 * k; X.beginPath(); if (season === 'xmas') X.arc(x, y, r, 0, TAU); else X.ellipse(x, y, r * 2, r * Math.abs(Math.cos(t * 2 + i)) + .4, t * .8 + i, 0, TAU); X.fill(); } X.globalAlpha = 1; };
+  queueMicrotask(() => { window.TitleArt.air = air; });
   return (X, W, H, dpr, t, fog, beast, season) => {
     const land = W > H * 1.05, k = [W, H, land].join(); if (k !== key) { key = k; build(W, H, Math.min(2, dpr), land); } const { m, mx, my, mr, gy } = L, sw = Math.sin(t * .13);
     X.drawImage(L.back, -20 + sw * 3, 0, W + 40, H); X.globalAlpha = .3; for (let i = 0; i < 4; i++) X.drawImage(fog, ((i * 270 + t * (7 + i * 3)) % (W + 640)) - 420, my - mr * .7 + i * mr * .42, 520, 96); X.globalAlpha = 1;
